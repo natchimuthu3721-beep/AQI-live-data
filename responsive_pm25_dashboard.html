@@ -1,0 +1,112 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Responsive PM2.5 Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #f4f4f4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      background-color: #0077cc;
+      color: white;
+      padding: 1rem;
+      text-align: center;
+      width: 100%;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1rem;
+      width: 100%;
+      max-width: 800px;
+    }
+
+    canvas {
+      width: 100% !important;
+      height: auto !important;
+    }
+
+    @media (max-width: 600px) {
+      header {
+        font-size: 1rem;
+      }
+
+      .container {
+        padding: 0.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Real-Time PM2.5 Dashboard</h1>
+    <p>Live air quality data from selected cities</p>
+  </header>
+  <div class="container">
+    <canvas id="pmChart"></canvas>
+  </div>
+
+  <script>
+    async function fetchPM25(city, country) {
+      const response = await fetch(`https://api.openaq.org/v1/latest?city=${city}&country=${country}`);
+      const data = await response.json();
+      const pm25 = data.results[0].measurements.find(m => m.parameter === 'pm25');
+      return pm25 ? pm25.value : null;
+    }
+
+    async function loadChart() {
+      const cities = [
+        { name: 'Delhi', country: 'IN' },
+        { name: 'Beijing', country: 'CN' },
+        { name: 'Los Angeles', country: 'US' },
+        { name: 'Berlin', country: 'DE' }
+      ];
+
+      const labels = [];
+      const values = [];
+
+      for (const city of cities) {
+        const value = await fetchPM25(city.name, city.country);
+        labels.push(city.name);
+        values.push(value || 0);
+      }
+
+      new Chart(document.getElementById('pmChart'), {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'PM2.5 Level (µg/m³)',
+            data: values,
+            backgroundColor: 'skyblue'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true
+            }
+          }
+        }
+      });
+    }
+
+    loadChart();
+  </script>
+</body>
+</html>
